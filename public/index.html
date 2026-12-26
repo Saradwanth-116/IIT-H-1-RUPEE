@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>₹1 Trap</title>
+<meta name="claude:search" content="Live demo of ₹1 Trap, a security layer for payment APIs. A split screen shows what a hacker sees beside what really happens: after a ₹1 test payment the session is moved into a fake shadow bank, turns plum, and exposes suspected mule accounts. Visitors can replay the attack with the trap on or off, play the hacker themselves, and read simulated test results.">
+<style>
+@font-face{font-family:Anek;src:url(anek.woff2) format("woff2");font-weight:100 800;font-stretch:75% 125%}
+:root{color-scheme:light;--ink:#14213d;--deep:#14213d;--deeper:#0c162b;--sham:#6d2157;--shamdark:#6d2157;--gold:#f0b43c;--lilac:#aab6cf;--rule:#dde1e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.5 Anek,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}h2{font-weight:650;font-stretch:100%;font-size:clamp(27px,3vw,38px);line-height:1.12;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:4px;padding:6px 18px;font-weight:600}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:auto;padding:0 clamp(18px,4vw,40px)}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px clamp(18px,2.6vw,40px);min-height:68px}
+h1{font-weight:750;font-stretch:105%;font-size:25px;line-height:1;margin-right:auto}
+.seg{display:flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}.seg button{border-radius:0;background:#fff;min-height:40px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.main{background:var(--ink);color:#fff}.quiet{background:#eef1f5}
+#stage{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:calc(100vh - 68px);min-height:700px;max-height:1010px}
+.side{position:relative;overflow:hidden}.face{position:absolute;inset:0;padding:clamp(20px,2.6vw,40px);display:flex;flex-direction:column}
+#seen .face{background:#fff;border-top:1px solid var(--rule)}#seen .face.sham{background:var(--sham);color:#fff;border:0}
+#truth .face{background:var(--deep);color:#fff;padding-left:clamp(56px,5vw,84px)}
+.cap{font-weight:600;font-size:18px;padding-right:80px}.big{font-weight:700;font-stretch:100%;font-size:clamp(44px,5.2vw,84px);line-height:1;margin:6px 0 2px;white-space:nowrap}
+.sub{font-size:17px;opacity:.86;min-height:26px}.tag{display:inline-block;background:#fff;color:var(--shamdark);font-weight:700;border-radius:4px;padding:2px 10px}
+.pays{list-style:none;margin:20px 0 0;padding:0;flex:1;overflow:hidden;-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
+.pays li{display:grid;grid-template-columns:82px minmax(0,1fr) auto 88px;gap:14px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--rule);font-size:17px}
+.sham .pays li{border-color:#8d4a7a}.pays b{font-weight:700;font-size:20px;text-align:right}.pays .ok{font-weight:600;text-align:right}.pays time{opacity:.75}
+#coin{position:absolute;left:50%;top:clamp(74px,7.6vw,116px);width:clamp(72px,6.4vw,100px);translate:-50% -50%;z-index:3;pointer-events:none}
+#net{flex:1;min-height:0;margin-top:14px;position:relative}#net svg{width:100%;height:100%;display:block;overflow:visible}
+.why{margin-top:12px}.why .bar{position:relative;height:26px;background:var(--deeper);display:flex}.why .bar i{display:block;height:100%;border-right:2px solid var(--deep)}
+.why .mark{position:absolute;top:-7px;bottom:-7px;width:3px;background:#fff}
+.why .t{display:flex;justify-content:space-between;font-weight:600;margin-bottom:12px}.why ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:2px 20px;min-height:54px;font-size:15.5px}.why li b{color:var(--gold)}
+#play{position:absolute;z-index:4;left:0;bottom:0;width:50%;background:#fff;color:var(--ink);border-top:3px solid var(--ink);padding:16px clamp(20px,2.6vw,40px) 20px;display:grid;grid-template-columns:1.3fr 1fr auto auto;gap:10px;align-items:end}
+#play label{font-size:14px;font-weight:600}#play input,#play select{display:block;width:100%;min-height:44px;border:2px solid var(--ink);border-radius:4px;padding:4px 10px;font-size:17px;background:#fff}#play p{grid-column:1/-1;font-size:15.5px}
+#curtain{position:absolute;inset:0;z-index:2;background:#eef1f5;color:var(--ink);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:20px;padding:clamp(24px,5vw,90px)}#curtain p{font-size:20px;max-width:34ch}#curtain button{background:var(--ink);color:#fff}
+@media(max-width:860px){#stage{grid-template-columns:minmax(0,1fr);height:auto;max-height:none;min-height:0}#seen{height:480px}#truth{height:700px}#truth .face{padding-left:20px}.res th,.res td{padding-right:14px;font-size:15px}#coin{left:auto;right:16px;top:58px;translate:0 -50%;width:78px}.big{font-size:clamp(38px,11.5vw,72px)}.cap{padding-right:96px}#play{position:relative;width:100%;grid-template-columns:1fr 1fr;order:3}.pays li{grid-template-columns:minmax(0,1fr) auto;gap:0 12px}.pays time,.pays .ok{display:none}h1{width:100%}header{gap:8px}header>button{flex:1 1 auto;padding:6px 10px}header .seg{width:100%}.seg button{flex:1}}
+</style>
+<header><h1>₹1 Trap</h1>
+<div class="seg" role="group" aria-label="Trap"><button id="off" aria-pressed="false">Trap off</button><button id="on" aria-pressed="true">Trap on</button></div>
+<button class="main" id="run">Run the attack</button><button class="quiet" id="second">Attack a second lender</button><button class="quiet" id="hack">Be the hacker</button></header>
+<main>
+<section id="stage" aria-label="Live demo">
+ <div class="side" id="seen"><div class="face" id="plain"></div><div class="face sham" id="sham" aria-hidden="true"></div></div>
+ <div class="side" id="truth"><div class="face"><p class="cap" id="tcap">What really happens</p><p class="big" id="lost">₹0</p><p class="sub" id="left"></p><div id="net"></div>
+  <div class="why"><div class="t"><span id="verdict"></span><span id="score"></span></div><div class="bar" id="bar"></div><ul id="sig"></ul></div></div>
+  <div id="curtain" hidden><h2>The other side is hidden</h2><p>Send a ₹1 test, then steal as much as you like. When you're done, see what you really got.</p><button id="reveal">Show what really happened</button></div></div>
+ <div id="coin" aria-hidden="true"></div>
+ <form id="play" hidden><p>You hold a stolen payment key for Tarang Finance. Send ₹1 first to check that it works.</p>
+  <label>Send to<select id="acct"></select></label><label>Amount in rupees<input id="amt" inputmode="numeric" value="1" autocomplete="off"></label><button class="main">Send</button><button type="button" class="quiet" id="quit">Stop</button></form>
+</section>
+
+<style>
+.band{padding:clamp(52px,7vw,92px) 0}.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:start}.two p{margin-top:16px;max-width:56ch}
+.case{background:#fff;border:1px solid #c3cad6;border-radius:6px;padding:clamp(20px,3vw,34px)}.case .amt{font-weight:700;font-stretch:100%;font-size:clamp(34px,4.6vw,60px);line-height:1.05;margin:4px 0 6px}.case p{margin:0}.case button{margin:20px 10px 0 0}.case .st{min-height:78px}
+.gold{background:#eef1f5}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band gold"><div class="wrap two"><div><h2>Genuine customer caught by mistake? Nothing is lost.</h2><p>A held payment waits for a person. They call the customer on a number already on file, then release it or keep it frozen.</p></div>
+<div class="case"><p>Urgent supplier payment, no paperwork attached</p><p class="amt">₹45 lakh</p><p class="st" id="cst" aria-live="polite"></p><button class="main" id="csend">Send the payment</button><button class="quiet" id="crel" hidden>Customer confirmed, release it</button></div></div></section>
+
+<style>
+.bars{margin:34px 0 40px}.bars div{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:16px;margin:10px 0}.bars span{display:flex;align-items:center;gap:14px;font-weight:700;font-stretch:100%;font-size:clamp(22px,3vw,38px);white-space:nowrap}.bars i{height:44px;background:var(--gold);flex:none}.bars .o i{background:var(--sham)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;border-top:3px solid var(--ink);padding-top:22px}.trio b{display:block;font-weight:700;font-stretch:100%;font-size:clamp(34px,4.4vw,58px);line-height:1}
+.res{width:100%;border-collapse:collapse;margin-top:44px}.res th,.res td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}.res .n{text-align:right;padding-right:0;white-space:nowrap}.res .miss td{font-weight:700;color:var(--shamdark)}
+@media(max-width:860px){.trio{grid-template-columns:minmax(0,1fr)}.bars div{grid-template-columns:minmax(0,1fr);gap:2px}.bars span{flex-wrap:wrap}}
+</style>
+<section class="band"><div class="wrap"><h2>In 1,000 simulated sessions, theft fell from <span id="r0"></span> to <span id="r1"></span></h2>
+<div class="bars" id="bars"></div><div class="trio" id="trio"></div>
+<table class="res"><thead><tr><th>Attack</th><th class="n">Caught</th><th class="n">Still stolen</th></tr></thead><tbody id="rows"></tbody></table>
+<p style="margin-top:18px;max-width:75ch">The sessions are made up and the mix is our own assumption, so this shows how the logic behaves, not how a real bank would perform. Every attack uses new mule accounts. The same test with 50 other random starts caught <span id="spread"></span> of 50 attacks.</p></div></section>
+
+<style>
+.how{background:var(--deep);color:#fff}.sigs{list-style:none;margin:0;padding:0}.sigs li{display:grid;grid-template-columns:minmax(0,1fr) 42%;gap:18px;align-items:center;padding:8px 0;border-bottom:1px solid #31415f}.sigs i{display:inline-block;height:20px;background:var(--gold);vertical-align:middle;margin-right:10px}
+.lim{columns:2;column-gap:60px;padding:0;list-style:none;margin:30px 0 0}.lim li{break-inside:avoid;margin-bottom:22px}.lim b{display:block;font-size:20px}@media(max-width:860px){.lim{columns:1}}footer{padding:26px 0 40px;border-top:1px solid var(--rule);font-size:15.5px}
+</style>
+<section class="band how"><div class="wrap two"><div><h2>₹1 alone never springs the trap</h2><p>Real lenders send ₹1 too, to check a new account before paying a loan. So the gateway asks a better question: is there a loan file behind this payment?</p><p>Each warning sign adds points once. At 60 points the session moves to the shadow bank. Every reply looks the same, before and after.</p></div><ul class="sigs" id="sigs"></ul></div></section>
+<section class="band"><div class="wrap"><h2>What it can't do yet</h2><ul class="lim">
+<li><b>Quiet thieves can slip through</b>Small payments that look normal, or a loan record changed beforehand, may not raise enough points.</li>
+<li><b>The illusion has a time limit</b>An attacker watching the mule account will notice that no money arrives. The account numbers are already collected by then.</li>
+<li><b>Suspected is not proven</b>Every flagged account needs a bank to investigate it before anything is frozen for good.</li>
+<li><b>Some real payments will wait</b>Large, urgent payments with no paperwork are held until someone checks.</li></ul></div></section>
+</main><footer><div class="wrap">Tarang Finance, Sagar Credit, all five banks and every account here are made up. No real payment system is connected.</div></footer>
+
+<script src="engine.js"></script><script src="scenario.js"></script><script src="results.js"></script>
+<script>
+{
+const {Gateway,SIGNALS,THRESHOLD}=RupeeTrap,S=Scenario,$=i=>document.getElementById(i),CR=1e7;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const inr=v=>v>=CR?'₹'+(v/CR).toFixed(2).replace(/\.?0+$/,'')+' crore':v>=1e5?'₹'+(v/1e5).toFixed(2).replace(/\.?0+$/,'')+' lakh':'₹'+Math.round(v).toLocaleString('en-IN');
+const clock=t=>new Date(t).toISOString().slice(11,19),mask=a=>'•• '+String(a).slice(-4);
+const ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// Coin on the seam between the two views
+$('coin').innerHTML=`<svg viewBox="0 0 200 200"><g id="spin"><circle id="disc" cx="100" cy="100" r="98" fill="#f0b43c" stroke="#14213d" stroke-width="4"/><g id="lines" fill="none" stroke="#14213d" stroke-width="1.2"><circle cx="100" cy="100" r="84"/></g><circle id="hub" cx="100" cy="100" r="80" fill="#f0b43c"/><text id="face" x="100" y="123" text-anchor="middle" font-family="Anek" font-weight="800" font-size="80" fill="#14213d">₹1</text></g></svg>`;
+
+let ev=[],gw,t0=0,now=0,playing=false,mode='on',hacking=false,live=false,shown=0,total=62*CR,who='Tarang Finance',shared=[];
+const make=(trap,o={})=>{ev=[];const c=S.lender(o.name,o.balance);total=c.balance;who=c.name;gw=new Gateway(c,{trap,alerts:o.alerts,onEvent:e=>ev.push(e)});};
+
+function draw(t){ // everything on screen is a function of the engine's events up to time t
+  const seen=ev.filter(e=>e.t<=t),grow=e=>ease((t-e.t)/420);
+  const pays=seen.filter(e=>e.type==='paid'||e.type==='held');
+  let taken=0,lost=0;for(const e of pays){const v=e.amount*grow(e);taken+=v;if(e.type==='paid')lost+=e.amount<100?e.amount:v}
+  const trap=seen.find(e=>e.type==='trapped'),hide=!$('curtain').hidden,p=trap&&!hide?ease((t-Math.max(trap.t+350,shown))/1500):0,in2=who!=='Tarang Finance';
+  const lst=pays.slice(-14).reverse(),first=lst[0]?calm?1:grow(lst[0]):1;
+  const left=s=>`<p class="cap">What the hacker sees</p><p class="big">${inr(taken)}</p><p class="sub">${s?`<span class="tag">Shadow bank</span> The hacker's own screen stays unchanged`:pays.length?`${pays.length} payment${pays.length>1?'s':''} accepted by ${who}`:seen.length?`The stolen key works. Balance ${inr(total)}`:`Holding a stolen payment key for ${who}`}</p><ul class="pays" style="transform:translateY(${((first-1)*46).toFixed(1)}px)">${lst.map((e,i)=>`<li style="opacity:${i?1:first}"><time>${clock(e.t)}</time><span>${esc(e.bank||'Other bank')} ${mask(esc(e.account))}</span><b>${inr(e.amount)}</b><span class="ok">Accepted</span></li>`).join('')}</ul>`;
+  $('plain').innerHTML=left(0);$('sham').innerHTML=p?left(1):'';
+  $('sham').style.clipPath=`circle(${(p*150).toFixed(2)}% at 100% 14%)`;
+  const probe=seen.find(e=>e.type==='paid'&&e.amount<=10),sp=probe&&!calm?ease((t-probe.t)/1300):1,sx=Math.cos(sp*4*Math.PI);
+  $('spin').setAttribute('transform',`translate(${100-100*sx} 0) scale(${sx||.01} 1)`);const cc=p>.02?'#6d2157':'#f0b43c',ck=p>.02?'#fff':'#14213d';
+  $('disc').setAttribute('fill',cc);$('hub').setAttribute('fill',cc);$('face').setAttribute('fill',ck);$('lines').setAttribute('stroke',ck);$('disc').setAttribute('stroke',ck);
+  const held=pays.filter(e=>e.type==='held');
+  $('lost').textContent=inr(lost);$('lost').style.color=lost>=1e5?'#f0b43c':'#fff';
+  $('left').textContent=pays.length?`really lost. ${who} still has ${inr(Math.max(0,total-lost)).replace('₹62 crore',lost?'₹61,99,99,999':'₹62 crore')}`:`lost so far. ${who} has ${inr(total)}`;
+  // money-flow picture: one ribbon per account
+  const m=new Map();for(const e of pays){const x=m.get(e.account)||{a:e.account,b:e.bank||'Other bank',v:0,t:e.t,h:false};x.v+=e.amount*grow(e);x.h=x.h||e.type==='held';m.set(e.account,x)}
+  const N=$('net'),W=N.clientWidth,H=N.clientHeight,A=[...m.values()].slice(0,Math.max(4,Math.floor(H/32))),rh=Math.min(46,H/Math.max(A.length,1)),sum=Math.max(20*CR,A.reduce((s,x)=>s+x.v,0)),band=Math.min(H*.8,A.length*rh*.86),x1=W-Math.min(318,W*.86),x0=-parseFloat(getComputedStyle(N.parentNode).paddingLeft),y0=(H-band)/2;let acc=y0;
+  const ink=x=>x.h?'#e79ac9':'#f0b43c';
+  $('net').innerHTML=`<svg role="img" aria-label="${A.length} accounts the attacker tried to pay">${A.map((x,i)=>{const w=Math.max(1.5,x.v/sum*band),sy=acc+w/2,ey=(H-A.length*rh)/2+rh*(i+.5),g=calm?1:ease((t-x.t)/600);acc+=w;const len=W;return `<path d="M${x0} ${sy.toFixed(1)}C${(x1*.55).toFixed(1)} ${sy.toFixed(1)} ${(x1*.45).toFixed(1)} ${ey.toFixed(1)} ${(x1-12).toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${ink(x)}" stroke-width="${Math.min(w,rh*.72).toFixed(1)}" stroke-opacity="${x.h?.55:.9}" stroke-dasharray="${(g*(len-x0)*1.3).toFixed(0)} 9999"/><g opacity="${g.toFixed(2)}" fill="#fff" font-size="16.5"><circle cx="${(x1-5).toFixed(1)}" cy="${ey.toFixed(1)}" r="6" fill="${ink(x)}"/><text x="${(x1+10).toFixed(1)}" y="${(ey+5.5).toFixed(1)}">${esc(x.b)} ${mask(esc(x.a))}</text><text x="${W}" y="${(ey+5.5).toFixed(1)}" text-anchor="end" font-weight="700" fill="${ink(x)}">${inr(x.v)}</text></g>`}).join('')}</svg>`;
+  const sg=seen.filter(e=>e.type==='signal'),sc=sg.length?sg[sg.length-1].score:0,max=Math.max(110,sc),on=mode!=='off';
+  $('verdict').textContent=!on?'No trap. Every payment with a valid key goes through.':trap?held.length?`${new Set(held.map(e=>e.account)).size} suspected mule account${new Set(held.map(e=>e.account)).size>1?'s':''} exposed, nothing sent`:'Moved to the shadow bank':'Watching this session';
+  $('score').textContent=on?`${sc} points, trap at ${THRESHOLD}`:'';$('bar').style.visibility=$('sig').style.visibility=on?'':'hidden';
+  $('bar').innerHTML=sg.map(e=>`<i style="width:${(e.points/max*100*(calm?1:grow(e))).toFixed(2)}%;background:${trap?'#e79ac9':'#f0b43c'}"></i>`).join('')+`<span class="mark" style="left:${THRESHOLD/max*100}%"></span>`;
+  $('sig').innerHTML=sg.map(e=>`<li>${e.label} <b>+${e.points}</b></li>`).join('')||'<li>No warning signs yet</li>';
+}
+function script(kind){ mode=kind;live=false;
+  if(kind==='second'){ make(true);S.play(gw,S.attack);shared=gw.suspects().map(x=>x.account);make(true,{name:'Sagar Credit',balance:38*CR,alerts:shared});S.play(gw,S.second) }
+  else{ make(kind==='on');S.play(gw,S.attack) }
+  $('on').setAttribute('aria-pressed',kind!=='off');$('off').setAttribute('aria-pressed',kind==='off')}
+const end=()=>ev.length?ev[ev.length-1].t+2600:S.START;
+function play(kind){ stopHack();script(kind);if(calm)return draw(end());now=S.START;t0=performance.now();if(!playing){playing=true;requestAnimationFrame(tick)}}
+function tick(){ if(!playing)return;now=S.START+performance.now()-t0;draw(now);if(!hacking&&!live&&now>end()){playing=false;return}requestAnimationFrame(tick)}
+$('run').onclick=()=>play(mode==='off'?'off':'on');$('on').onclick=()=>play('on');$('off').onclick=()=>play('off');$('second').onclick=()=>play('second');
+// Be the hacker
+$('acct').innerHTML=S.mules.map(([a,b],i)=>`<option value="${i}">${b} ${mask(a)}</option>`).join('');
+function stopHack(){hacking=false;shown=0;$('play').hidden=true;$('curtain').hidden=true}
+$('hack').onclick=()=>{stopHack();mode='on';make(true);hacking=true;$('on').setAttribute('aria-pressed',true);$('off').setAttribute('aria-pressed',false);$('play').hidden=false;$('curtain').hidden=false;$('amt').value='1';t0=performance.now();$('play').querySelector('p').textContent='You hold a stolen payment key for Tarang Finance. Send ₹1 first to check that it works.';
+  gw.handle('you',{op:'balance'},S.START);if(!playing){playing=true;requestAnimationFrame(tick)}$('stage').scrollIntoView({behavior:calm?'auto':'smooth'});$('amt').focus({preventScroll:true})};
+$('play').onsubmit=e=>{e.preventDefault();const amount=Number($('amt').value.replace(/[,\s₹]/g,'')),[account,bank]=S.mules[$('acct').value],r=gw.handle('you',{op:'transfer',account,bank,amount},S.START+performance.now()-t0),tip=$('play').querySelector('p');
+  tip.textContent=r.ok?(amount<=10?'It worked. Now try 40000000, which is ₹4 crore.':'Accepted. Take more, or see what really happened.'):r.error==='INSUFFICIENT_FUNDS'?'The account is empty. You took everything.':'Enter a whole number of rupees.';if(r.ok&&amount<=10)$('amt').value='40000000'};
+$('reveal').onclick=()=>{$('curtain').hidden=true;shown=S.START+performance.now()-t0};$('quit').onclick=()=>play('on');
+// Held payment
+{let g;const reset=()=>{g=new Gateway(S.lender());$('cst').textContent='Not sent yet.'};reset();const T=Date.UTC(2026,11,28,13,10);
+$('csend').onclick=()=>{reset();g.handle('c',{op:'transfer',account:'81234500917',bank:'Neem Bank',amount:45e5},T);const s=g.session('c');$('cst').textContent=`Held at ${s.score} points: ${Object.keys(s.hits).map(k=>SIGNALS[k].label.toLowerCase()).join(', ')}. No money has moved.`;$('crel').hidden=false};
+$('crel').onclick=()=>{g.release('c',T+6e5);$('cst').textContent=`Released and paid. The lender's balance is now ${inr(g.real.balance)}.`;$('crel').hidden=true}}
+// Results and rules
+{const R=RESULTS,a=R.off,b=R.on;$('r0').textContent=inr(a.lost);$('r1').textContent=inr(b.lost);
+$('bars').innerHTML=`<div>Trap off<span><i style="width:70%"></i>${inr(a.lost)}</span></div><div class="o">Trap on<span><i style="width:${Math.max(.2,b.lost/a.lost*70)}%"></i>${inr(b.lost)}</span></div>`;
+$('trio').innerHTML=[[`${b.caught} of ${b.attacks}`,'attacks caught'],[`${b.mulesFound} of ${b.mules}`,'mule accounts exposed'],[`${b.heldWrongly} of ${b.genuine}`,'genuine sessions held for a check']].map(x=>`<p><b>${x[0]}</b>${x[1]}</p>`).join('');
+$('rows').innerHTML=b.rows.filter(r=>r.bad).sort((x,y)=>y.trapped/y.sessions-x.trapped/x.sessions||y.sessions-x.sessions).map(r=>`<tr class="${r.trapped<r.sessions?'miss':''}"><td>${r.kind}</td><td class="n">${r.trapped} of ${r.sessions}</td><td class="n">${inr(r.lost)}</td></tr>`).join('');$('spread').textContent=`${R.seeds.caught[0]} to ${R.seeds.caught[2]}`;
+$('sigs').innerHTML=Object.values(SIGNALS).map(s=>`<li>${s.label}<span><i style="width:${s.points*.72}%"></i>${s.points}</span></li>`).join('')}
+// Live mode: node server.js, then open /?live and run attacker.js in another terminal
+const q=location.search;
+if(q.includes('live')){live=true;make(true);const es=new EventSource('/events');let skew=0;
+  es.addEventListener('reset',e=>{ev=[];mode=JSON.parse(e.data).trap?'on':'off';$('on').setAttribute('aria-pressed',mode==='on');$('off').setAttribute('aria-pressed',mode==='off');skew=S.START-Date.now()});
+  es.onmessage=e=>{const x=JSON.parse(e.data);if(!ev.length)skew=x.t-Date.now();ev.push(x)};
+  const loop=()=>{if(!live)return;draw(Date.now()+skew);requestAnimationFrame(loop)};loop()}
+else if(q.includes('film')){window.film={script,events:()=>ev.map(e=>({...e,t:e.t-S.START})),draw:t=>draw(S.START+t),end:()=>end()-S.START};script('on');draw(S.START)}
+else document.fonts.ready.then(()=>play('on'));
+addEventListener('resize',()=>{if(!playing&&!live)draw(now||end())});
+}
+</script></body></html>
